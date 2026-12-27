@@ -1,0 +1,20 @@
+name: mycroblog auth
+description: Get a short-lived access token of a mycroblog server for this job, without a stored secret
+author: The mycroblog/auth-action contributors
+branding:
+  icon: key
+  color: red
+inputs:
+  server:
+    description: The address of the server, such as https://my.example
+    required: true
+  client-id:
+    description: The client ID of the app whose trust policy accepts this job. It is not a secret.
+    required: true
+outputs:
+  access-token:
+    description: The access token, masked in the log. It works for an hour, or until the job ends.
+runs:
+  using: node24
+  main: src/main.mjs
+  post: src/post.mjs
