@@ -2,7 +2,7 @@ name: mycroblog auth
 description: Get a short-lived access token of a mycroblog server for this job, without a stored secret
 author: The mycroblog/auth-action contributors
 branding:
-  icon: key
+  icon: lock
   color: red
 inputs:
   server:
