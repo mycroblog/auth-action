@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # The server the action is tried against. Raise it by hand to try a newer one.
-  MY_REF: 319ffa8525ed2099668648b510d4ac0d1a57b751
+  MY_REF: 9b05e71a0692fd4af64597f19dd43d692bfcbb5a
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -52,7 +52,7 @@ jobs:
           cache-dependency-path: my/go.sum
       - run: go build -C my -o "$RUNNER_TEMP/my" ./cmd/my
       - id: server
-        run: node test/server.mjs "$RUNNER_TEMP/my" "$RUNNER_TEMP/server"
+        run: node scripts/test-server.mjs "$RUNNER_TEMP/my" "$RUNNER_TEMP/server"
       - id: auth
         uses: ./
         with:
