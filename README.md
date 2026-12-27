@@ -30,7 +30,7 @@ jobs:
         run: |
           curl -sS --fail-with-body https://my.example/api/v1/statuses \
             -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-            -H "Idempotency-Key: $GITHUB_RUN_ID" -d '{"text":"Hello from a job","visibility":"public"}'
+            -d '{"text":"Hello from a job","visibility":"public"}'
 ```
 
 | Input | |
