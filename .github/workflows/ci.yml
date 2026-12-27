@@ -1,0 +1,89 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The server the action is tried against. Raise it by hand to try a newer one.
+  MY_REF: c4426cc5d3c250e871166e690bd195fc6e4efe76
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --test
+
+  # The action on a real job: GitHub signs the ID token, and a server built from mycroblog/my checks it.
+  server:
+    # A pull request from a fork gets no ID token.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mycroblog/my
+          ref: ${{ env.MY_REF }}
+          path: my
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: my/go.mod
+          cache-dependency-path: my/go.sum
+      - run: go build -C my -o "$RUNNER_TEMP/my" ./cmd/my
+      - id: server
+        run: node scripts/start-server.mjs "$RUNNER_TEMP/my" "$RUNNER_TEMP/server"
+      - id: auth
+        uses: ./
+        with:
+          server: ${{ steps.server.outputs.server }}
+          client-id: ${{ steps.server.outputs.client-id }}
+      - name: Post with the access token
+        env:
+          SERVER: ${{ steps.server.outputs.server }}
+          TOKEN: ${{ steps.auth.outputs.access-token }}
+        run: |
+          curl -sS --fail-with-body "$SERVER/api/v1/statuses" -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -H "Idempotency-Key: $GITHUB_RUN_ID" -d '{"text":"Hello from a job","visibility":"public"}'
+      - id: refused
+        continue-on-error: true
+        uses: ./
+        with:
+          server: ${{ steps.server.outputs.server }}
+          client-id: another-app
+      - name: Another app is refused
+        if: steps.refused.outcome != 'failure'
+        run: exit 1
+      # The runner runs the post step after every other step: this is the same revocation, seen from the job.
+      - name: The post step ends the access token
+        env:
+          STATE_origin: ${{ steps.server.outputs.server }}
+          STATE_client-id: ${{ steps.server.outputs.client-id }}
+          STATE_access-token: ${{ steps.auth.outputs.access-token }}
+          TOKEN: ${{ steps.auth.outputs.access-token }}
+        run: |
+          node src/post.mjs
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$STATE_origin/api/v1/timelines/home" -H "Authorization: Bearer $TOKEN")
+          test "$status" = 401
+      - if: failure()
+        run: cat "$RUNNER_TEMP/server/server.log"
