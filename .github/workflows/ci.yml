@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # The server the action is tried against. Raise it by hand to try a newer one.
-  MY_REF: 9b05e71a0692fd4af64597f19dd43d692bfcbb5a
+  MY_REF: c4426cc5d3c250e871166e690bd195fc6e4efe76
 jobs:
   test:
     runs-on: ubuntu-24.04
