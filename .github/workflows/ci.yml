@@ -52,7 +52,7 @@ jobs:
           cache-dependency-path: my/go.sum
       - run: go build -C my -o "$RUNNER_TEMP/my" ./cmd/my
       - id: server
-        run: node scripts/test-server.mjs "$RUNNER_TEMP/my" "$RUNNER_TEMP/server"
+        run: node scripts/start-server.mjs "$RUNNER_TEMP/my" "$RUNNER_TEMP/server"
       - id: auth
         uses: ./
         with:

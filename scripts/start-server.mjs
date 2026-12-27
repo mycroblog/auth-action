@@ -4,7 +4,7 @@
 // with a user, an app of theirs, and a trust policy that accepts the job this runs in. It leaves the server running
 // and writes `server` and `client-id` as outputs of its step.
 //
-// usage: node scripts/test-server.mjs <the my binary> <an empty directory>
+// usage: node scripts/start-server.mjs <the my binary> <an empty directory>
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
